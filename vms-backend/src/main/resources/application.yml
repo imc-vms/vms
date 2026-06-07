@@ -1,0 +1,84 @@
+server:
+  # Many PaaS providers (Render/Fly/Heroku-style) inject a PORT env var.
+  # Prefer PORT when present, fallback to SERVER_PORT, then 8080.
+  port: ${PORT:${SERVER_PORT:8080}}
+
+logging:
+  level:
+    root: INFO
+    org.springframework.web: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.springframework.mail: DEBUG
+    org.springframework.mail.javamail: DEBUG
+    jakarta.mail: DEBUG
+    com.sun.mail: DEBUG
+
+spring:
+  config:
+    # Local developer convenience: allow MAIL_*/DB_* values from a .env file.
+    # The file is optional and is already gitignored.
+    # NOTE: Spring loads .properties files most reliably, so prefer creating `.env.properties`.
+    import: >-
+      optional:file:./.env.properties,
+      optional:file:./.env,
+      optional:file:./vms-backend/.env.properties,
+      optional:file:./vms-backend/.env
+  application:
+    name: vms-backend
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/imc_vms?stringtype=unspecified}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:true}
+          starttls:
+            enable: ${MAIL_SMTP_STARTTLS_ENABLE:true}
+
+          # Reasonable timeouts (ms) to avoid hanging when SMTP is blocked.
+          connectiontimeout: ${MAIL_SMTP_CONNECTION_TIMEOUT_MS:5000}
+          timeout: ${MAIL_SMTP_TIMEOUT_MS:5000}
+          writetimeout: ${MAIL_SMTP_WRITE_TIMEOUT_MS:5000}
+
+  mvc:
+    log-request-details: true
+
+file:
+  upload-dir: uploads
+  max-size: 5MB
+
+app:
+  cors:
+    # Dev-friendly default. In production set this to your exact frontend origin(s), comma-separated.
+    # Example: CORS_ALLOWED_ORIGIN_PATTERNS=https://vms.example.com
+    allowed-origin-patterns: ${CORS_ALLOWED_ORIGIN_PATTERNS:http://localhost:*}
+
+  jwt:
+    # REQUIRED in production. Use a strong random value (>= 32 chars).
+    secret: ${JWT_SECRET:CHANGE_ME_DEV_ONLY__SET_JWT_SECRET_IN_ENV}
+    accessTokenExpirationMs: ${JWT_ACCESS_TOKEN_EXP_MS:900000}
+    refreshTokenExpirationMs: ${JWT_REFRESH_TOKEN_EXP_MS:604800000}
+
+  auth:
+    cookie:
+      # In production behind HTTPS set AUTH_COOKIE_SECURE=true
+      secure: ${AUTH_COOKIE_SECURE:false}
+      # Lax blocks most CSRF while keeping SPA working
+      sameSite: ${AUTH_COOKIE_SAMESITE:Lax}
